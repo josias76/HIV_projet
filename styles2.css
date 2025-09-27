@@ -1,0 +1,97 @@
+/* === STYLE GLOBAL === */
+body {
+  font-family: "Segoe UI", Arial, sans-serif;
+  background-color: #fdfdfd;
+  color: #333;
+  line-height: 1.6;
+  font-size: 16px;
+}
+
+/* === EN-TÊTE TITRE === */
+h1.title {
+  background: linear-gradient(180deg, #2980b9, #3498db);
+  color: white;
+  text-align: center;
+  font-size: 28px;
+  padding: 40px 20px 20px 20px;
+  margin: -20px -20px 30px -20px;
+  border-radius: 0;
+  font-weight: bold;
+  
+
+}
+.header-info {
+  text-align: center;
+  margin-top: -20px;
+}
+.my-author, .my-date {
+  display: block;
+  text-align: center;
+  font-size: 18px;
+  color: white;
+  font-weight: bold;
+  margin-top: 5px;
+}
+
+/* === TABLE DES MATIÈRES === */
+#TOC {
+  background: #f8f9fa;
+  border: 1px solid #dce3e8;
+  border-radius: 6px;
+  padding: 15px;
+  margin: 20px auto;
+  width: 80%;
+}
+
+#TOC ul {
+  list-style: none;
+  padding-left: 10px;
+}
+
+#TOC li {
+  margin: 5px 0;
+  font-size: 15px;
+}
+
+#TOC a {
+  color: #2e86c1;
+  text-decoration: none;
+}
+
+#TOC a:hover {
+  text-decoration: underline;
+}
+
+/* === TITRES DES SECTIONS === */
+h1, h2, h3, h4 {
+  font-weight: bold;
+}
+
+/* Taille et style des sous-sections */
+h2 {
+  border-left: 5px solid #5dade2;
+  padding-left: 10px;
+  color: #34495e;
+  margin-top: 40px;
+  font-size: 22px;
+  font-weight: bold; /* reste bien visible */
+}
+
+h3 {
+  color: #2c3e50;
+  margin-top: 25px;
+  font-size: 18px;
+  font-weight: bold;
+}
+
+/* === TITRES DE GRAPHIQUES (ggplot2) === */
+.figure .caption,
+.figure h3,
+.plot-title, 
+.plot-title h3,
+.plot-title h2 {
+  font-weight: normal !important;   /* enlève le gras */
+  font-size: 16px !important;       /* taille plus petite */
+  color: #333;                      /* couleur neutre */
+  text-align: center;
+}

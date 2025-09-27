@@ -1,0 +1,20 @@
+---
+title: "Connaissances et Dépistage du VIH en République Démocratique du Congo"
+author: "Josias"
+date: "`r format(Sys.Date(), '%d %B %Y')`"
+output: 
+  html_document:
+    theme: cosmo
+    toc: true
+    toc_depth: 2
+    number_sections: true
+    css: styles.css
+---
+<div style="text-align:center; margin-top:10px; margin-bottom:10px;"> <h1 style="font-size:220%;">Connaissances et Dépistage du VIH en République Démocratique du Congo</h1> <p style="font-size:100%;">Josias &nbsp;|&nbsp; `r format(Sys.Date(), '%d %B %Y')`</p> <div style="margin-top:20px; padding:15px; border-radius:8px; display:inline-block; background:#f7f9fb;"> <strong>Plan du rapport</strong><br/> 1. Introduction &nbsp;|&nbsp; 2. Données démographiques &nbsp;|&nbsp; 3. Connaissances VIH &nbsp;|&nbsp; 4. Attitudes &nbsp;|&nbsp; 5. Dépistage VIH &nbsp;|&nbsp; 6. Conclusion </div> </div>
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo=TRUE, warning=FALSE, message=FALSE, fig.width=8, fig.height=4)
+library(haven)
+library(dplyr)
+library(ggplot2)
+library(here)
+library(scales)

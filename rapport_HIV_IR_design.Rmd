@@ -1,0 +1,107 @@
+---
+title: "Connaissances et Dépistage du VIH en République Démocratique du Congo"
+author: "Josias"
+date: "`r format(Sys.Date(), '%d %B %Y')`"
+output: 
+  html_document:
+    theme: cosmo
+    toc: true
+    toc_depth: 2
+    number_sections: true
+    css: styles.css
+---
+
+<div style="text-align:center; margin-top:10px; margin-bottom:10px;">
+  <h1 style="font-size:220%;">Connaissances et Dépistage du VIH en République Démocratique du Congo</h1>
+  <p style="font-size:100%;">Josias &nbsp;|&nbsp; `r format(Sys.Date(), '%d %B %Y')`</p>
+  <div style="margin-top:20px; padding:15px; border-radius:8px; display:inline-block; background:#f7f9fb;">
+    <strong>Plan du rapport</strong><br/>
+    1. Introduction &nbsp;|&nbsp; 2. Données démographiques &nbsp;|&nbsp; 3. Connaissances VIH &nbsp;|&nbsp; 4. Attitudes &nbsp;|&nbsp; 5. Dépistage VIH &nbsp;|&nbsp; 6. Conclusion
+  </div>
+</div>
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo=TRUE, warning=FALSE, message=FALSE, fig.width=8, fig.height=4)
+library(haven); library(dplyr); library(ggplot2); library(here); library(scales)
+```
+
+# 1. Introduction
+
+"Ce rapport analyse les connaissances, attitudes et comportements de dépistage du VIH chez les femmes en RDC à partir du fichier IR (CDIR61FL.DTA)."
+
+# 2. Données démographiques
+
+```{r load-data}
+ir <- read_dta(here('data/CDIR61FL.DTA'),
+               col_select = c('caseid','v001','v002','v003','v012','v013',
+                              'v024','v025','v106','v190','v130','v131',
+                              'v751','v754cp','v756','v774b','v774c','v779','v780','v825',
+                              'v781','v783','v826','v827','v005'))
+names(ir) <- tolower(names(ir))
+ir <- ir %>% rename(age = v012, age5 = v013, province = v024, residence = v025, education = v106, wealth = v190, weight = v005)
+ir <- ir %>% mutate(weight = as.numeric(weight)/1000000)
+nrow(ir)
+```
+
+## 2.1 Distribution par âge
+
+```{r age_plot}
+ggplot(ir, aes(x=age, weight=weight)) +
+  geom_histogram(binwidth=5, fill='#003f5c', color='white') +
+  labs(title="Figure 1. Distribution de l'âge (15-49)", x='Âge', y='Effectif (pondéré)') +
+  theme_minimal(base_size=13)
+```
+
+## 2.2 Éducation par lieu de résidence
+
+```{r edu_res, fig.cap="Figure 2. Niveau d'éducation des femmes par lieu de résidence"}
+edu_tab <- ir %>% filter(!is.na(education)) %>%
+  group_by(residence, education) %>% tally(wt=weight)
+ggplot(edu_tab, aes(x=residence, y=n, fill=as.factor(education))) +
+  geom_col(position='dodge') +
+  scale_fill_manual(values=c('#e76f51','#2a9d8f','#2e86c1','#9d4edd'), labels=c('None','Primary','Secondary','Higher')) +
+  labs(x='Lieu de résidence', y='count', fill="Niveau d'éducation")
+```
+
+# 3. Connaissances VIH
+
+```{r knowledge}
+knows <- ir %>% filter(!is.na(v751)) %>% mutate(resp = ifelse(v751 %in% c(1,'1'),1,0)) %>% summarise(prop = weighted.mean(resp, weight, na.rm=TRUE)*100)
+knows
+```
+
+# 4. Attitudes
+
+```{r attitudes}
+att_tab <- ir %>% filter(!is.na(v756)) %>% mutate(resp = ifelse(v756 %in% c(1,'1'),1,0)) %>% summarise(prop = weighted.mean(resp, weight, na.rm=TRUE)*100)
+att_tab
+```
+
+# 5. Dépistage VIH
+
+```{r testing}
+test_tab <- ir %>%
+  filter(!is.na(v781)) %>%
+  mutate(resp = ifelse(v781 %in% c(1, '1'), 1, 0)) %>%
+  group_by(residence) %>%
+  summarise(prev = weighted.mean(resp, weight, na.rm = TRUE) * 100)
+
+test_tab
+
+ggplot(test_tab, aes(x = factor(residence), y = prev, fill = factor(residence))) +
+  geom_col() +
+  scale_fill_manual(
+    values = c("1" = "#2e86c1", "2" = "#28b463"),
+    labels = c("1" = "Urbain", "2" = "Rural")
+  ) +
+  labs(
+    title = "Taux de dépistage par lieu de résidence",
+    x = "Lieu de résidence",
+    y = "% dépisté",
+    fill = "Résidence"
+  )
+
+
+# 6. Conclusion
+
+Ce rapport fournit des indicateurs clés sur les connaissances, attitudes et le dépistage du VIH chez les femmes en RDC. Les analyses ultérieures peuvent inclure la fusion avec le fichier AR pour obtenir la prévalence réelle du VIH.

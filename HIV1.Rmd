@@ -1,0 +1,40 @@
+---
+output: 
+  html_document:
+    theme: cosmo
+    toc: true
+    toc_depth: 2
+    number_sections: true
+    css: styles1.css
+---
+
+<div style="text-align:center; margin-top:10px; margin-bottom:10px;">
+  <h1 style="font-size:220%; font-weight:bold;">Connaissances et Dépistage du VIH en République Démocratique du Congo</h1>
+  <p style="font-size:100%;">Ntumba Nkengesha Nella |&nbsp; </p>
+  <p style="font-size:100%;">`r format(Sys.Date(), '%d %B %Y')`</p>
+  <div style="margin-top:20px; padding:15px; border-radius:8px; display:inline-block; background:#f7f9fb;">
+
+</div>
+
+
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo=FALSE, warning=FALSE, message=FALSE, fig.width=8, fig.height=4)
+library(haven); library(dplyr); library(ggplot2); library(here); library(scales)
+```
+# 1. Introduction
+
+Ce rapport analyse les connaissances, attitudes et comportements de dépistage du VIH chez les femmes en République Démocratique du Congo à partir du fichier IR (CDIR61FL.DTA).
+L’objectif est de fournir un aperçu clair des indicateurs clés liés au VIH.
+
+# 2. Données démographiques
+```{r ;}
+ir <- read_dta(here('data/CDIR61FL.DTA'),
+               col_select = c('caseid','v001','v002','v003','v012','v013',
+                              'v024','v025','v106','v190','v130','v131',
+                              'v751','v754cp','v756','v774b','v774c','v779','v780','v825',
+                              'v781','v783','v826','v827','v005'))
+names(ir) <- tolower(names(ir))
+ir <- ir %>% rename(age = v012, age5 = v013, province = v024, residence = v025, education = v106, wealth = v190, weight = v005)
+ir <- ir %>% mutate(weight = as.numeric(weight)/1000000)
+```

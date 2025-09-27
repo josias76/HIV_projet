@@ -1,0 +1,252 @@
+
+
+
+---
+title: "Connaissances et Dépistage du VIH en République Démocratique du Congo"
+output:
+  html_document:
+    theme: cosmo
+    toc: true
+    toc_depth: 2
+    number_sections: false
+    css: styles2.css
+  pdf_document:
+    toc: true
+    toc_depth: '2'
+---
+
+
+
+<div class="header-info">
+  <div class="author">Ntumba Nkengesha Nella</div>
+  <div class="date">`r format(Sys.Date(), '%d-%m-%Y')`</div>
+</div>
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo=FALSE, warning=FALSE, message=FALSE, fig.width=8, fig.height=8)
+library(haven); library(dplyr); library(ggplot2); library(here); library(scales)
+```
+
+# 1. Introduction
+
+Ce rapport analyse les connaissances, attitudes et comportements de dépistage du VIH chez les femmes en République Démocratique du Congo à partir du fichier IR (CDIR61FL.DTA).
+L’objectif est de fournir un aperçu clair des indicateurs clés liés au VIH.
+
+# 2. Données démographiques
+
+Les données sont importées depuis le fichier CDIR61FL.DTA grâce à la fonction read_dta().
+Seules les variables d’intérêt sont sélectionnées : caseid, v001, v002, v003, v012, v013, v024, v025, v106, v190, v130, v131, v751, v754cp, v756, v774b, v774c, v779, v780, v825, v781, v783, v826, v827 et v005.
+
+Ensuite, tous les noms de variables sont convertis en minuscules pour faciliter leur manipulation.
+Certaines variables reçoivent des noms plus explicites :
+
+Enfin, la variable weight est recalculée en divisant sa valeur par 1 000 000 afin d’obtenir un poids normalisé utilisable pour les analyses statistiques pondérées.
+
+```{r load-data}
+ir <- read_dta(here('data/CDIR61FL.DTA'),
+               col_select = c('caseid','v001','v002','v003','v012','v013',
+                              'v024','v025','v106','v190','v130','v131',
+                              'v751','v754cp','v756','v774b','v774c','v779','v780','v825',
+                              'v781','v783','v826','v827','v005'))
+names(ir) <- tolower(names(ir))
+ir <- ir %>% rename(age = v012, age5 = v013, province = v024, residence = v025, education = v106, wealth = v190, weight = v005)
+ir <- ir %>% mutate(weight = as.numeric(weight)/1000000)
+
+```
+## 2.1 Objectif Général
+Évaluer les connaissances et les attitudes des femmes en République Démocratique du Congo concernant le dépistage du VIH afin d’identifier les facteurs influençant leur recours au test.
+
+## 2.2 Objectif spécifiques 
+- 1. Determiner les facteurs qui influencent les connaissances et les attitudes au dépistage au VIH chez les femmes en RDC
+
+- 2. Determier le niveau d'education chez les femmes qui influence les connaissances et les attitudes au dépistage au VIH chez les femmes en RDC
+
+## 2.3 Distribution par âge
+
+```{r age_plot}
+# ---- Calcul des pourcentages par tranche d'âge ----
+age_dist <- ir %>%
+  mutate(age_grp = cut(age, breaks = seq(15, 50, 5), right = FALSE)) %>%   # classes de 5 ans
+  group_by(age_grp) %>%
+  summarise(
+    n = sum(weight, na.rm = TRUE),
+    .groups = "drop"
+  ) %>%
+  mutate(
+    pct = n / sum(n) * 100,
+    mid = as.numeric(sub("\\[(.*),(.*)\\)", "\\1", age_grp)) + 2.5   # milieu du bin pour l'affichage
+  )
+
+# ---- Histogramme avec pourcentages ----
+ggplot(age_dist, aes(x = mid, y = n)) +
+  geom_col(fill = '#003f5c', color = 'white', width = 5) +
+  geom_text(aes(label = paste0(round(pct,1), "%")), 
+            vjust = -0.3, size = 4, fontface = "bold", color = "#003f5c") +
+  labs(
+    title = "Figure 1. Distribution de l'âge (15-49)",
+    x = "Âge (par tranches de 5 ans)",
+    y = "Effectif pondéré"
+  ) +
+  scale_x_continuous(breaks = seq(15, 45, 5)) +
+  theme_minimal(base_size = 13)
+
+```
+
+La Figure 1 montre la répartition des femmes âgées de 15 à 49 ans.
+On observe que la distribution est relativement régulière entre les différentes tranches d’âge, avec une légère concentration autour des âges intermédiaires (20–34 ans), ce qui reflète la structure démographique typique de la population féminine en âge de procréer.
+
+## 2.4 Éducation par lieu de résidence
+
+```{r edu_res, fig.cap="Figure 2. Niveau d'éducation des femmes par lieu de résidence"}
+edu_tab <- ir %>%
+  filter(!is.na(education)) %>%
+  group_by(residence, education) %>%
+  tally(wt = weight)
+
+# Recodage des résidences
+edu_tab <- edu_tab %>%
+  mutate(residence = recode(as.character(residence),
+                            "1" = "Urbain",
+                            "2" = "Rural"),
+         education = factor(education,
+                            labels = c("Aucun","Primaire","Secondaire","Supérieur")))
+
+ggplot(edu_tab, aes(x = residence, y = n, fill = education)) +
+  geom_col(position = position_dodge(width = 0.8)) +
+  geom_text(aes(label = round(n,0)),
+            position = position_dodge(width = 0.8),
+            vjust = -0.3,
+            size = 3.8) +
+  scale_fill_manual(values = c('#e76f51','#2a9d8f','#2e86c1','#9d4edd')) +
+  labs(
+    title = "Niveau d'éducation des femmes selon le lieu de résidence",
+    x = "Lieu de résidence",
+    y = "Effectif pondéré",
+    fill = "Niveau d'éducation"
+  ) +
+  theme_minimal(base_size = 14) +
+  theme(
+    plot.title = element_text(hjust = 0.5, face = "bold")
+  )
+
+```
+La Figure 2 met clairement en évidence la différence entre les milieux de résidence.
+Les femmes urbaines présentent une proportion plus importante d’éducation secondaire et supérieure, tandis que les femmes rurales sont majoritairement regroupées dans les catégories primaire ou sans éducation, soulignant un écart marqué dans l’accès à l’éducation.
+
+
+# 3. Connaissances VIH
+
+```{r knowledge}
+knows_res <- ir %>%
+  filter(!is.na(v751), !is.na(residence)) %>%
+  mutate(resp = ifelse(v751 %in% c(1,"1"),1,0)) %>%
+  group_by(residence) %>%
+  summarise(prop = weighted.mean(resp, weight, na.rm=TRUE)*100)
+
+# Graphique
+ggplot(knows_res, aes(x = factor(residence, labels=c("Urbain","Rural")), y = prop, fill = factor(residence))) +
+  geom_col(width = 0.6) +
+  geom_text(aes(label = paste0(round(prop,1), "%")),
+            vjust = -0.5, size = 5, fontface = "bold") +
+  scale_fill_manual(values = c("#2e86c1","#28b463"), guide = FALSE) +
+  labs(
+    title = "Connaissances du VIH selon le lieu de résidence",
+    x = "Lieu de résidence",
+    y = "Pourcentage (%)"
+  ) +
+  theme_minimal(base_size = 14) +
+  theme(plot.title = element_text(hjust = 0.5, face = "bold"))
+
+
+```
+
+Le graphique met en évidence les connaissances du VIH selon le lieu de résidence :
+-  1. Urbain : 99,1 % des femmes déclarent avoir des connaissances sur le VIH.
+-  2. Rural : 90,8 % des femmes possèdent également des connaissances, mais à un niveau légèrement inférieur.
+
+Globalement, le niveau de connaissance du VIH est très élevé aussi bien en milieu urbain qu’en milieu rural. Toutefois, un écart existe en faveur des zones urbaines (≈ 8 points de différence).
+
+# 4. Attitudes
+
+```{r attitudes}
+att_edu <- ir %>%
+  filter(!is.na(v756), !is.na(education)) %>%
+  mutate(resp = ifelse(v756 %in% c(1,"1"),1,0)) %>%
+  group_by(education) %>%
+  summarise(prop = weighted.mean(resp, weight, na.rm=TRUE)*100)
+
+ggplot(att_edu, aes(x = factor(education, labels=c("Aucune","Primaire","Secondaire","Supérieur")),
+                    y = prop, fill = factor(education))) +
+  geom_col(width = 0.6) +
+  geom_text(aes(label = paste0(round(prop,1), "%")),
+            vjust = -0.5, size = 5, fontface = "bold") +
+  scale_fill_brewer(palette="Set2", guide = FALSE) +
+  labs(
+    title = "Attitudes positives face au VIH selon le niveau d'éducation",
+    x = "Niveau d'éducation",
+    y = "Pourcentage (%)"
+  ) +
+  theme_minimal(base_size = 14) +
+  theme(plot.title = element_text(hjust = 0.5, face = "bold"))
+
+
+
+
+```
+Le graphique illustre la connaissance du VIH en fonction du niveau d’instruction :
+
+- 1. Sans instruction : 57,9 %
+- 2. Primaire : 67,3 %
+- 3. Secondaire : 83,6 %
+- 4. Supérieur : 96,6 %
+
+On observe une progression nette des connaissances du VIH avec le niveau d’éducation.
+Les femmes sans instruction restent les moins informées, avec à peine plus de la moitié connaissant le VIH.
+Le niveau primaire améliore la compréhension, mais c’est surtout à partir du secondaire que les connaissances deviennent très élevées.
+Au niveau supérieur, la quasi-totalité des femmes possède des connaissances sur le VIH.
+
+# 5. Dépistage VIH
+
+```{r testing}
+test_tab <- ir %>%
+  filter(!is.na(v781)) %>%
+  mutate(resp = ifelse(v781 %in% c(1, '1'), 1, 0)) %>%
+  group_by(residence) %>%
+  summarise(prev = weighted.mean(resp, weight, na.rm = TRUE) * 100)
+
+ggplot(test_tab, aes(x = factor(residence), y = prev, fill = factor(residence))) +
+  geom_col() +
+  geom_text(aes(label = paste0(round(prev, 1), "%")),
+            vjust = -0.5,  # position verticale (au-dessus des barres)
+            size = 4) +    # taille du texte
+  scale_fill_manual(
+    values = c("1" = "#2e86c1", "2" = "#28b463"),
+    labels = c("1" = "Urbain", "2" = "Rural")
+  ) +
+  labs(
+    title = "Taux de dépistage par lieu de résidence",
+    x = "Lieu de résidence",
+    y = "% dépisté",
+    fill = "Résidence"
+  ) +
+  theme_minimal()
+
+
+```
+
+Le graphique montre la répartition du dépistage du VIH selon le lieu de résidence :
+ - Milieu urbain : 40,3 % des femmes ont déjà effectué un test de dépistage.
+ - Milieu rural : seulement 11 % des femmes se sont fait dépister.
+
+Les femmes vivant en zone urbaine présentent un taux de dépistage nettement plus élevé que celles des zones rurales. Cette disparité peut être expliquée par :
+ - un meilleur accès aux centres de santé et aux services de dépistage en ville ;
+ - une plus grande sensibilisation et disponibilité de l’information en milieu urbain ;
+ - des barrières culturelles, financières ou logistiques plus fortes en milieu rural.
+
+# 6. Conclusion
+
+Ce rapport fournit des indicateurs clés sur les connaissances, les attitudes et le dépistage du VIH chez les femmes en République Démocratique du Congo (RDC). Il décrit l’état des connaissances et du dépistage du VIH dans le pays, ainsi que les principaux facteurs qui les influencent.
+
+Les résultats montrent que le niveau d’éducation et le lieu de résidence influencent fortement les connaissances et les attitudes vis-à-vis du dépistage du VIH. En effet, les femmes vivant en milieu urbain présentent généralement un niveau de connaissance plus élevé sur le VIH et le dépistage que celles résidant en milieu rural. De même, les femmes ayant un niveau d’instruction élevé disposent de meilleures connaissances par rapport à celles qui ne sont pas instruites.
+
+Ainsi, le niveau d’éducation et le lieu de résidence apparaissent comme des déterminants majeurs des connaissances liées au dépistage du VIH en RDC.

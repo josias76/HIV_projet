@@ -1,0 +1,137 @@
+---
+title: "Analyse VIH en RDC - DHS"
+author: "Josias"
+output: html_document
+---
+
+# Plan du Rapport
+
+<div style="text-align: center;">
+
+1. Introduction  
+2. Description des Données  
+3. Préparation et Fusion  
+4. Analyses et Graphiques  
+5. Résultats et Interprétation  
+6. Conclusion  
+
+</div>
+
+---
+
+# 1. Introduction
+
+Ce rapport analyse les données DHS sur le VIH en RDC.  
+Objectifs :  
+- Évaluer le taux de participation aux tests VIH  
+- Mesurer la prévalence du VIH par âge, résidence, province, éducation, richesse  
+- Explorer les connaissances et attitudes vis-à-vis du VIH
+
+---
+
+# 2. Description des Données
+
+Nous utilisons deux fichiers DHS :  
+- **IR file (CDIR61FL.DTA)** : caractéristiques des femmes 15-49 ans  
+- **AR file (CDAR61FL.DTA)** : résultats des tests VIH  
+
+Variables principales :  
+- Identifiants : v001, v002, v003 / hivclust, hivnumb, hivline  
+- Résultat VIH : hiv03  
+- Poids VIH : hiv05  
+- Âge : v012, groupes v013  
+- Province : v024, résidence v025  
+- Éducation : v106, Richesse : v190, Religion : v130, Ethnie : v131  
+- Connaissances VIH : v751, v754c, v756, v774b, v774c, v779, v780, v825  
+- Tests VIH : v781, v783, v826, v827  
+
+```{r libs, message=FALSE, warning=FALSE}
+library(haven)
+library(dplyr)
+library(ggplot2)
+library(here)
+#library(janitor)
+```
+
+---
+
+# 3. Préparation et Fusion
+
+```{r import}
+# Import IR file (femmes)
+ir <- read_dta(
+  here("data/CDIR61FL.DTA"),
+  col_select = c("caseid","v001","v002","v003","v012","v013","v024","v025",
+                 "v106","v190","v130","v131",
+                 "v751","v754c","v756","v774b","v774c","v779","v780","v825",
+                 "v781","v783","v826","v827")
+)
+
+# Import AR file (HIV tests)
+ar <- read_dta(
+  here("data/CDAR61FL.DTA"),
+  col_select = c("hivclust","hivnumb","hivline","hiv03","hiv05")
+)
+
+# Fusion IR + AR
+dhs <- ir %>% 
+  left_join(ar, by = c("v001" = "hivclust", "v002" = "hivnumb", "v003" = "hivline"))
+
+# Poids d'échantillon
+dhs <- dhs %>% mutate(hiv_wt = hiv05/1000000)
+
+head(dhs)
+```
+
+---
+
+# 4. Analyses et Graphiques
+
+## Distribution de l’âge
+
+```{r age-hist}
+ggplot(dhs, aes(x=v012)) +
+  geom_histogram(binwidth=5, fill="#2E86C1", color="white") +
+  labs(title="Distribution de l’âge des répondantes testées", x="Âge", y="Fréquence")
+```
+
+## Prévalence VIH par province
+
+```{r prev-province}
+dhs %>%
+  group_by(v024) %>%
+  summarise(prev = weighted.mean(hiv03==1, hiv_wt, na.rm=TRUE)*100) %>%
+  ggplot(aes(x=reorder(v024, -prev), y=prev)) +
+  geom_col(fill="#28B463") +
+  labs(title="Prévalence VIH par province", x="Province", y="% VIH+")
+```
+
+## Prévalence VIH par niveau d’éducation
+
+```{r prev-edu}
+dhs %>%
+  group_by(v106) %>%
+  summarise(prev = weighted.mean(hiv03==1, hiv_wt, na.rm=TRUE)*100) %>%
+  ggplot(aes(x=v106, y=prev)) +
+  geom_col(fill="#F39C12") +
+  labs(title="Prévalence VIH par niveau d’éducation", x="Niveau d’éducation", y="% VIH+")
+```
+
+---
+
+# 5. Résultats et Interprétation
+
+- Taux de test VIH (participation) peut être estimé avec v781, v826, v827  
+- Prévalence pondérée calculée par caractéristiques sociales, économiques, démographiques  
+- Résultats visuels montrent variation selon province, éducation, richesse
+
+---
+
+# 6. Conclusion
+
+Cette analyse préliminaire met en évidence :  
+- L’importance des tests VIH en RDC  
+- Une prévalence variable selon les caractéristiques sociales et géographiques  
+- Les prochaines étapes incluent l’analyse multivariée et la comparaison hommes/femmes
+
+---

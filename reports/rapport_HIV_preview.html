@@ -1,0 +1,106 @@
+
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"/>
+<title>Analyse VIH en RDC - Rapport (préliminaire)</title>
+<style>
+body { font-family: Arial, sans-serif; margin: 30px; color:#222; }
+h1, h2, h3 { color: #003f5c; }
+.center { text-align: center; }
+.section { margin-bottom: 30px; }
+.code { background:#f4f4f4; padding:10px; border-left:4px solid #003f5c; font-family: monospace; white-space: pre-wrap; }
+.table { border-collapse: collapse; width: 100%; margin-top:10px; }
+.table th, .table td { border:1px solid #ddd; padding:8px; }
+.figure { border:1px solid #eee; padding:12px; margin:10px 0; background:#fafafa; text-align:center; }
+.small { font-size:0.9em; color:#555; }
+</style>
+</head>
+<body>
+<h1 class="center">Analyse VIH en RDC (DHS) — Rapport préliminaire</h1>
+<p class="center small">Auteur : Josias &nbsp; | &nbsp; Généré : (aperçu)</p>
+
+<div class="section">
+<h2>Plan du rapport</h2>
+<p class="center"><strong>1. Introduction</strong> &nbsp; | &nbsp; <strong>2. Description des données</strong> &nbsp; | &nbsp; <strong>3. Préparation et fusion</strong> &nbsp; | &nbsp; <strong>4. Analyses et graphiques</strong> &nbsp; | &nbsp; <strong>5. Résultats</strong> &nbsp; | &nbsp; <strong>6. Conclusion</strong></p>
+</div>
+
+<div class="section">
+<h2>1. Introduction</h2>
+<p>Ce document est un aperçu HTML du rapport d'analyse de la prévalence du VIH en République Démocratique du Congo (DHS).</p>
+</div>
+
+<div class="section">
+<h2>2. Description des données</h2>
+<p>Fichiers attendus (à déposer dans <code>data/</code>):</p>
+<ul>
+<li><strong>CDIR61FL.DTA</strong> — IR file (femmes 15-49)</li>
+<li><strong>CDAR61FL.DTA</strong> — AR file (résultats VIH)</li>
+<li><strong>CDIR61FL.MAP</strong> — dictionnaire de variables</li>
+</ul>
+<p>Variables utilisées dans l'analyse (extrait) :</p>
+<table class="table">
+<tr><th>Variable</th><th>Description</th></tr>
+<tr><td>caseid</td><td>Case Identification</td></tr>
+<tr><td>v001</td><td>Cluster number (women)</td></tr>
+<tr><td>v002</td><td>Household number (women)</td></tr>
+<tr><td>v003</td><td>Line number (women)</td></tr>
+<tr><td>v012</td><td>Respondent's current age</td></tr>
+<tr><td>v013</td><td>Age in 5-year groups</td></tr>
+<tr><td>v024</td><td>Province</td></tr>
+<tr><td>v025</td><td>Type of place of residence</td></tr>
+<tr><td>v106</td><td>Highest education level</td></tr>
+<tr><td>v190</td><td>Wealth index (quintiles)</td></tr>
+<tr><td>hivclust / hivnumb / hivline</td><td>Linking keys to AR file</td></tr>
+<tr><td>hiv03</td><td>Blood test result (HIV)</td></tr>
+<tr><td>hiv05</td><td>HIV sample weight</td></tr>
+</table>
+</div>
+
+<div class="section">
+<h2>3. Préparation et fusion</h2>
+<p>Code R attendu pour importer seulement les variables nécessaires (extrait) :</p>
+<div class="code">
+library(haven) 
+library(here)
+
+ir_raw <- read_dta(here('data/CDIR61FL.DTA'), col_select = c('caseid','v001','v002','v003','v012','v013','v024','v025','v106','v190'))
+
+ar_raw <- read_dta(here('data/CDAR61FL.DTA'), col_select = c('hivclust','hivnumb','hivline','hiv03','hiv05'))
+
+# Fusion
+ir_hiv <- left_join(ir_raw, ar_raw, by = c('v001'='hivclust','v002'='hivnumb','v003'='hivline'))
+</div>
+<p class="small">Note : les noms de variables dans le .MAP sont en majuscules. Dans le .DTA, utilisez les noms en minuscules.</p>
+</div>
+
+<div class="section">
+<h2>4. Analyses et graphiques (aperçu)</h2>
+<div class="figure">
+<strong>Figure 1 — Histogramme : distribution de l'âge (15-49)</strong><br/><em>(placeholder)</em><br/><img src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='600' height='200'><rect width='100%' height='100%' fill='%23fafafa'/><text x='50%' y='50%' dominant-baseline='middle' text-anchor='middle' fill='%23003f5c' font-size='16'>Histogramme d'âge (à générer)</text></svg>" alt="hist" />
+</div>
+
+<div class="figure">
+<strong>Figure 2 — Prévalence VIH par province (pondérée)</strong><br/><em>(placeholder)</em><br/><img src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='600' height='200'><rect width='100%' height='100%' fill='%23fafafa'/><text x='50%' y='50%' dominant-baseline='middle' text-anchor='middle' fill='%2328B463' font-size='16'>Barplot prévalence par province (à générer)</text></svg>" alt="bar" />
+</div>
+
+<div class="figure">
+<strong>Figure 3 — Prévalence VIH par niveau d'éducation</strong><br/><em>(placeholder)</em><br/><img src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='600' height='200'><rect width='100%' height='100%' fill='%23fafafa'/><text x='50%' y='50%' dominant-baseline='middle' text-anchor='middle' fill='%23F39C12' font-size='16'>Barplot prévalence par éducation (à générer)</text></svg>" alt="edu" />
+</div>
+</div>
+
+<div class="section">
+<h2>5. Résultats</h2>
+<p>Ce fichier HTML est un aperçu structurel. Les résultats chiffrés s'afficheront ici après avoir placé les fichiers <code>CDIR61FL.DTA</code> et <code>CDAR61FL.DTA</code> dans le dossier <code>data/</code> et avoir exécuté le rapport RMarkdown.</p>
+</div>
+
+<div class="section">
+<h2>6. Conclusion</h2>
+<p>Le rapport final inclura des tableaux détaillés et des graphiques pondérés par <code>hiv05</code>, des analyses pour la tranche 15-24, l'indicateur de circoncision (hommes) et la concordance au sein des couples si les fichiers MR/CR sont fournis.</p>
+</div>
+
+<footer class="small">
+<p>Fichier généré automatiquement — Aperçu. Remplacez les placeholders par vos graphiques en exécutant <code>rapport_HIV.Rmd</code> dans RStudio.</p>
+</footer>
+</body>
+</html>

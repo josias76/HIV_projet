@@ -1,0 +1,149 @@
+% Options for packages loaded elsewhere
+\PassOptionsToPackage{unicode}{hyperref}
+\PassOptionsToPackage{hyphens}{url}
+%
+\documentclass[
+]{article}
+\usepackage{amsmath,amssymb}
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage{textcomp} % provide euro and other symbols
+\else % if luatex or xetex
+  \usepackage{unicode-math} % this also loads fontspec
+  \defaultfontfeatures{Scale=MatchLowercase}
+  \defaultfontfeatures[\rmfamily]{Ligatures=TeX,Scale=1}
+\fi
+\usepackage{lmodern}
+\ifPDFTeX\else
+  % xetex/luatex font selection
+\fi
+% Use upquote if available, for straight quotes in verbatim environments
+\IfFileExists{upquote.sty}{\usepackage{upquote}}{}
+\IfFileExists{microtype.sty}{% use microtype if available
+  \usepackage[]{microtype}
+  \UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts
+}{}
+\makeatletter
+\@ifundefined{KOMAClassName}{% if non-KOMA class
+  \IfFileExists{parskip.sty}{%
+    \usepackage{parskip}
+  }{% else
+    \setlength{\parindent}{0pt}
+    \setlength{\parskip}{6pt plus 2pt minus 1pt}}
+}{% if KOMA class
+  \KOMAoptions{parskip=half}}
+\makeatother
+\usepackage{xcolor}
+\usepackage[margin=1in]{geometry}
+\usepackage{graphicx}
+\makeatletter
+\newsavebox\pandoc@box
+\newcommand*\pandocbounded[1]{% scales image to fit in text height/width
+  \sbox\pandoc@box{#1}%
+  \Gscale@div\@tempa{\textheight}{\dimexpr\ht\pandoc@box+\dp\pandoc@box\relax}%
+  \Gscale@div\@tempb{\linewidth}{\wd\pandoc@box}%
+  \ifdim\@tempb\p@<\@tempa\p@\let\@tempa\@tempb\fi% select the smaller of both
+  \ifdim\@tempa\p@<\p@\scalebox{\@tempa}{\usebox\pandoc@box}%
+  \else\usebox{\pandoc@box}%
+  \fi%
+}
+% Set default figure placement to htbp
+\def\fps@figure{htbp}
+\makeatother
+\setlength{\emergencystretch}{3em} % prevent overfull lines
+\providecommand{\tightlist}{%
+  \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\setcounter{secnumdepth}{-\maxdimen} % remove section numbering
+\usepackage{bookmark}
+\IfFileExists{xurl.sty}{\usepackage{xurl}}{} % add URL line breaks if available
+\urlstyle{same}
+\hypersetup{
+  pdftitle={Connaissances et Dépistage du VIH en République Démocratique du Congo},
+  pdfauthor={Ntumba Nkengesha Nella},
+  hidelinks,
+  pdfcreator={LaTeX via pandoc}}
+
+\title{Connaissances et Dépistage du VIH en République Démocratique du
+Congo}
+\author{Ntumba Nkengesha Nella}
+\date{12 septembre 2025}
+
+\begin{document}
+\maketitle
+
+{
+\setcounter{tocdepth}{2}
+\tableofcontents
+}
+\section{1. Introduction}\label{introduction}
+
+Ce rapport analyse les connaissances, attitudes et comportements de
+dépistage du VIH chez les femmes en République Démocratique du Congo à
+partir du fichier IR (CDIR61FL.DTA). L'objectif est de fournir un aperçu
+clair des indicateurs clés liés au VIH.
+
+\section{2. Données démographiques}\label{donnuxe9es-duxe9mographiques}
+
+Les données sont importées depuis le fichier CDIR61FL.DTA grâce à la
+fonction read\_dta(). Seules les variables d'intérêt sont sélectionnées
+: caseid, v001, v002, v003, v012, v013, v024, v025, v106, v190, v130,
+v131, v751, v754cp, v756, v774b, v774c, v779, v780, v825, v781, v783,
+v826, v827 et v005.
+
+Ensuite, tous les noms de variables sont convertis en minuscules pour
+faciliter leur manipulation. Certaines variables reçoivent des noms plus
+explicites :
+
+Enfin, la variable weight est recalculée en divisant sa valeur par 1 000
+000 afin d'obtenir un poids normalisé utilisable pour les analyses
+statistiques pondérées.
+
+\subsection{2.1 Distribution par âge}\label{distribution-par-uxe2ge}
+
+\pandocbounded{\includegraphics[keepaspectratio]{HIV2_files/figure-latex/age_plot-1.pdf}}
+La Figure 1 montre la répartition des femmes âgées de 15 à 49 ans. On
+observe que la distribution est relativement régulière entre les
+différentes tranches d'âge, avec une légère concentration autour des
+âges intermédiaires (20--34 ans), ce qui reflète la structure
+démographique typique de la population féminine en âge de procréer.
+
+\subsection{2.2 Éducation par lieu de
+résidence}\label{uxe9ducation-par-lieu-de-ruxe9sidence}
+
+\pandocbounded{\includegraphics[keepaspectratio]{HIV2_files/figure-latex/edu_res-1.pdf}}
+La Figure 2 met clairement en évidence la différence entre les milieux
+de résidence. Les femmes urbaines présentent une proportion plus
+importante d'éducation secondaire et supérieure, tandis que les femmes
+rurales sont majoritairement regroupées dans les catégories primaire ou
+sans éducation, soulignant un écart marqué dans l'accès à l'éducation.
+
+\section{3. Connaissances VIH}\label{connaissances-vih}
+
+\pandocbounded{\includegraphics[keepaspectratio]{HIV2_files/figure-latex/knowledge-1.pdf}}
+
+\begin{verbatim}
+## La figure 3 montre que le niveau de connaissance du VIH est plus élevé chez les femmes vivant en zone urbaine (99.1%) par rapport à l'autre groupe.
+\end{verbatim}
+
+\section{4. Attitudes}\label{attitudes}
+
+\pandocbounded{\includegraphics[keepaspectratio]{HIV2_files/figure-latex/attitudes-1.pdf}}
+
+\begin{verbatim}
+## La figure 4 indique que les attitudes positives face au VIH augmentent avec le niveau d'éducation, le taux le plus élevé étant observé chez les femmes ayant un niveau supérieur (96.6%).
+\end{verbatim}
+
+\section{5. Dépistage VIH}\label{duxe9pistage-vih}
+
+\pandocbounded{\includegraphics[keepaspectratio]{HIV2_files/figure-latex/testing-1.pdf}}
+
+\section{6. Conclusion}\label{conclusion}
+
+``Ce rapport fournit des indicateurs clés sur les connaissances,
+attitudes et le dépistage du VIH chez les femmes en RDC. Les analyses
+ultérieures peuvent inclure la fusion avec le fichier AR pour obtenir la
+prévalence réelle du VIH.'' ```
+
+\end{document}

@@ -1,0 +1,228 @@
+
+
+
+---
+title: "Connaissances et Dépistage du VIH en République Démocratique du Congo"
+output:
+  html_document:
+    theme: cosmo
+    toc: true
+    toc_depth: 2
+    number_sections: false
+    css: styles2.css
+  pdf_document:
+    toc: true
+    toc_depth: '2'
+---
+
+
+
+<div class="header-info">
+  <div class="author">Ntumba Nkengesha Nella</div>
+  <div class="date">`r format(Sys.Date(), '%d-%m-%Y')`</div>
+</div>
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo=FALSE, warning=FALSE, message=FALSE, fig.width=8, fig.height=8)
+library(haven); library(dplyr); library(ggplot2); library(here); library(scales)
+```
+
+# 1. Introduction
+
+Ce rapport analyse les connaissances, attitudes et comportements de dépistage du VIH chez les femmes en République Démocratique du Congo à partir du fichier IR (CDIR61FL.DTA).
+L’objectif est de fournir un aperçu clair des indicateurs clés liés au VIH.
+
+# 2. Données démographiques
+
+Les données sont importées depuis le fichier CDIR61FL.DTA grâce à la fonction read_dta().
+Seules les variables d’intérêt sont sélectionnées : caseid, v001, v002, v003, v012, v013, v024, v025, v106, v190, v130, v131, v751, v754cp, v756, v774b, v774c, v779, v780, v825, v781, v783, v826, v827 et v005.
+
+Ensuite, tous les noms de variables sont convertis en minuscules pour faciliter leur manipulation.
+Certaines variables reçoivent des noms plus explicites :
+
+Enfin, la variable weight est recalculée en divisant sa valeur par 1 000 000 afin d’obtenir un poids normalisé utilisable pour les analyses statistiques pondérées.
+
+```{r load-data}
+ir <- read_dta(here('data/CDIR61FL.DTA'),
+               col_select = c('caseid','v001','v002','v003','v012','v013',
+                              'v024','v025','v106','v190','v130','v131',
+                              'v751','v754cp','v756','v774b','v774c','v779','v780','v825',
+                              'v781','v783','v826','v827','v005'))
+names(ir) <- tolower(names(ir))
+ir <- ir %>% rename(age = v012, age5 = v013, province = v024, residence = v025, education = v106, wealth = v190, weight = v005)
+ir <- ir %>% mutate(weight = as.numeric(weight)/1000000)
+
+```
+
+## 2.1 Distribution par âge
+
+```{r age_plot}
+# ---- Calcul des pourcentages par tranche d'âge ----
+age_dist <- ir %>%
+  mutate(age_grp = cut(age, breaks = seq(15, 50, 5), right = FALSE)) %>%   # classes de 5 ans
+  group_by(age_grp) %>%
+  summarise(
+    n = sum(weight, na.rm = TRUE),
+    .groups = "drop"
+  ) %>%
+  mutate(
+    pct = n / sum(n) * 100,
+    mid = as.numeric(sub("\\[(.*),(.*)\\)", "\\1", age_grp)) + 2.5   # milieu du bin pour l'affichage
+  )
+
+# ---- Histogramme avec pourcentages ----
+ggplot(age_dist, aes(x = mid, y = n)) +
+  geom_col(fill = '#003f5c', color = 'white', width = 5) +
+  geom_text(aes(label = paste0(round(pct,1), "%")), 
+            vjust = -0.3, size = 4, fontface = "bold", color = "#003f5c") +
+  labs(
+    title = "Figure 1. Distribution de l'âge (15-49)",
+    x = "Âge (par tranches de 5 ans)",
+    y = "Effectif pondéré"
+  ) +
+  scale_x_continuous(breaks = seq(15, 45, 5)) +
+  theme_minimal(base_size = 13)
+
+```
+
+La Figure 1 montre la répartition des femmes âgées de 15 à 49 ans.
+On observe que la distribution est relativement régulière entre les différentes tranches d’âge, avec une légère concentration autour des âges intermédiaires (20–34 ans), ce qui reflète la structure démographique typique de la population féminine en âge de procréer.
+
+## 2.2 Éducation par lieu de résidence
+
+```{r edu_res, fig.cap="Figure 2. Niveau d'éducation des femmes par lieu de résidence"}
+edu_tab <- ir %>%
+  filter(!is.na(education)) %>%
+  group_by(residence, education) %>%
+  tally(wt = weight)
+
+# Recodage des résidences
+edu_tab <- edu_tab %>%
+  mutate(residence = recode(as.character(residence),
+                            "1" = "Urbain",
+                            "2" = "Rural"),
+         education = factor(education,
+                            labels = c("Aucun","Primaire","Secondaire","Supérieur")))
+
+ggplot(edu_tab, aes(x = residence, y = n, fill = education)) +
+  geom_col(position = position_dodge(width = 0.8)) +
+  geom_text(aes(label = round(n,0)),
+            position = position_dodge(width = 0.8),
+            vjust = -0.3,
+            size = 3.8) +
+  scale_fill_manual(values = c('#e76f51','#2a9d8f','#2e86c1','#9d4edd')) +
+  labs(
+    title = "Niveau d'éducation des femmes selon le lieu de résidence",
+    x = "Lieu de résidence",
+    y = "Effectif pondéré",
+    fill = "Niveau d'éducation"
+  ) +
+  theme_minimal(base_size = 14) +
+  theme(
+    plot.title = element_text(hjust = 0.5, face = "bold")
+  )
+
+```
+La Figure 2 met clairement en évidence la différence entre les milieux de résidence.
+Les femmes urbaines présentent une proportion plus importante d’éducation secondaire et supérieure, tandis que les femmes rurales sont majoritairement regroupées dans les catégories primaire ou sans éducation, soulignant un écart marqué dans l’accès à l’éducation.
+
+
+# 3. Connaissances VIH
+
+```{r knowledge}
+knows_res <- ir %>%
+  filter(!is.na(v751), !is.na(residence)) %>%
+  mutate(resp = ifelse(v751 %in% c(1,"1"),1,0)) %>%
+  group_by(residence) %>%
+  summarise(prop = weighted.mean(resp, weight, na.rm=TRUE)*100)
+
+# Graphique
+ggplot(knows_res, aes(x = factor(residence, labels=c("Urbain","Rural")), y = prop, fill = factor(residence))) +
+  geom_col(width = 0.6) +
+  geom_text(aes(label = paste0(round(prop,1), "%")),
+            vjust = -0.5, size = 5, fontface = "bold") +
+  scale_fill_manual(values = c("#2e86c1","#28b463"), guide = FALSE) +
+  labs(
+    title = "Connaissances du VIH selon le lieu de résidence",
+    x = "Lieu de résidence",
+    y = "Pourcentage (%)"
+  ) +
+  theme_minimal(base_size = 14) +
+  theme(plot.title = element_text(hjust = 0.5, face = "bold"))
+best_group <- knows_res$residence[which.max(knows_res$prop)]
+cat(paste0(
+  "La figure 3 montre que le niveau de connaissance du VIH est plus élevé chez les femmes vivant en ",
+  ifelse(best_group==1,"zone urbaine","zone rurale"),
+  " (", round(max(knows_res$prop),1), "%) par rapport à l'autre groupe."
+))
+
+
+```
+
+# 4. Attitudes
+
+```{r attitudes}
+att_edu <- ir %>%
+  filter(!is.na(v756), !is.na(education)) %>%
+  mutate(resp = ifelse(v756 %in% c(1,"1"),1,0)) %>%
+  group_by(education) %>%
+  summarise(prop = weighted.mean(resp, weight, na.rm=TRUE)*100)
+
+ggplot(att_edu, aes(x = factor(education, labels=c("Aucune","Primaire","Secondaire","Supérieur")),
+                    y = prop, fill = factor(education))) +
+  geom_col(width = 0.6) +
+  geom_text(aes(label = paste0(round(prop,1), "%")),
+            vjust = -0.5, size = 5, fontface = "bold") +
+  scale_fill_brewer(palette="Set2", guide = FALSE) +
+  labs(
+    title = "Attitudes positives face au VIH selon le niveau d'éducation",
+    x = "Niveau d'éducation",
+    y = "Pourcentage (%)"
+  ) +
+  theme_minimal(base_size = 14) +
+  theme(plot.title = element_text(hjust = 0.5, face = "bold"))
+
+best_group2 <- att_edu$education[which.max(att_edu$prop)]
+cat(paste0(
+  "La figure 4 indique que les attitudes positives face au VIH augmentent avec le niveau d'éducation, ",
+  "le taux le plus élevé étant observé chez les femmes ayant un niveau ",
+  case_when(
+    best_group2==0 ~ "aucun",
+    best_group2==1 ~ "primaire",
+    best_group2==2 ~ "secondaire",
+    TRUE ~ "supérieur"
+  ),
+  " (", round(max(att_edu$prop),1), "%)."
+))
+
+
+```
+
+# 5. Dépistage VIH
+
+```{r testing}
+test_tab <- ir %>%
+  filter(!is.na(v781)) %>%
+  mutate(resp = ifelse(v781 %in% c(1, '1'), 1, 0)) %>%
+  group_by(residence) %>%
+  summarise(prev = weighted.mean(resp, weight, na.rm = TRUE) * 100)
+
+
+
+ggplot(test_tab, aes(x = factor(residence), y = prev, fill = factor(residence))) +
+  geom_col() +
+  scale_fill_manual(
+    values = c("1" = "#2e86c1", "2" = "#28b463"),
+    labels = c("1" = "Urbain", "2" = "Rural")
+  ) +
+  labs(
+    title = "Taux de dépistage par lieu de résidence",
+    x = "Lieu de résidence",
+    y = "% dépisté",
+    fill = "Résidence"
+  )
+```
+
+# 6. Conclusion
+
+Ce rapport fournit des indicateurs clés sur les connaissances, attitudes et le dépistage du VIH chez les femmes en RDC. Les analyses ultérieures peuvent inclure la fusion avec le fichier AR pour obtenir la prévalence réelle du VIH."
